@@ -58,6 +58,12 @@ func main() {
 	apiSecret := cfg.GetAPISecret()
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /texts/new", func(w http.ResponseWriter, r *http.Request) {
+		showDraft(w, shareDraft(r.URL.Query()), apiSecret != "", "", http.StatusOK)
+	})
+	mux.HandleFunc("POST /texts/new", func(w http.ResponseWriter, r *http.Request) {
+		saveDraft(w, r, cfg.App, apiSecret != "")
+	})
 
 	// Root redirect.
 	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
