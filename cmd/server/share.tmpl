@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>New text · tir</title>
+    <link rel="manifest" href="/static/site.webmanifest">
+    <style>
+        body { max-width: 32rem; margin: 1.5rem auto; padding: 0 1rem; }
+        label { display: block; margin-top: 1em; font: .875rem monospace; }
+        input, textarea { box-sizing: border-box; width: 100%; padding: .4em; font: 1rem sans-serif; }
+        button { padding: .4em .8em; font-size: 1rem; }
+    </style>
+</head>
+<body>
+    <h1>New text</h1>
+    {{if .Message}}<p role="alert">{{.Message}}</p>{{end}}
+    <form action="/texts/new" method="post">
+        <label for="note">Note</label>
+        <textarea id="note" name="note" rows="4" autofocus required>{{.Note}}</textarea>
+        <label for="title">Title</label>
+        <input id="title" name="title" value="{{.Title}}" required>
+        <label for="author">Author</label>
+        <input id="author" name="author" value="{{.Author}}" required>
+        <label for="url">URL</label>
+        <input id="url" name="url" type="url" value="{{.URL}}" required>
+        {{if .NeedsKey}}<label for="key">API key</label>
+        <input id="key" name="key" type="password" autocomplete="current-password" required>{{end}}
+        <p><button type="submit">Save</button> · <a href="/texts">Cancel</a></p>
+    </form>
+</body>
+</html>

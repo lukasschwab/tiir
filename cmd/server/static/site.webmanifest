@@ -1,4 +1,15 @@
 {
+  "id": "/",
+  "name": "Today I Read",
+  "short_name": "tir",
+  "start_url": "/texts",
+  "scope": "/",
+  "display": "standalone",
+  "share_target": {
+    "action": "/texts/new",
+    "method": "GET",
+    "params": {"title": "title", "text": "text", "url": "url"}
+  },
   "icons": [
     {
       "src": "android-chrome-192x192.png",
@@ -12,7 +23,5 @@
     }
   ],
   "theme_color": "#ffffff",
-  "background_color": "#ffffff",
-  "_note": "Add 'name', 'short_name', and 'display: standalone' to manifest a PWA",
-  "_spec": "https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Manifest"
+  "background_color": "#ffffff"
 }
