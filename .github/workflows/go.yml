@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.26'
+          go-version-file: go.mod
       - name: Build
         run: go build -v ./...
       - name: Test
@@ -21,21 +21,32 @@ jobs:
       - name: Vet
         run: go vet ./...
       - uses: golangci/golangci-lint-action@v7
+        with:
+          version: v2.14.0
 
   release:
     needs: test
-    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-go@v6
         with:
-          go-version: '1.26'
+          go-version-file: go.mod
       - name: Set short git commit SHA
         id: vars
-        run: echo "short_sha=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
+        run: echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
       - name: Build
-        run: CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -o server.linux-arm64@${{ steps.vars.outputs.short_sha }} ./cmd/server
+        env:
+          CGO_ENABLED: '0'
+          GOOS: linux
+          GOARCH: arm64
+        run: go build -buildvcs=true -o server.linux-arm64@${{ steps.vars.outputs.short_sha }} ./cmd/server
+      - name: Verify build provenance
+        shell: bash
+        run: |
+          revision=$(./server.linux-arm64@${{ steps.vars.outputs.short_sha }} --version | jq -er '.settings["vcs.revision"]')
+          test "$revision" = "$(git rev-parse HEAD)"
       - name: Upload
         uses: actions/upload-artifact@v6
         with:

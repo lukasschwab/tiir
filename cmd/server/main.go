@@ -4,14 +4,17 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
 	"strings"
 	"syscall"
 	"time"
 
+	"github.com/lukasschwab/tiir/internal/buildversion"
 	"github.com/lukasschwab/tiir/pkg/config"
 	"github.com/lukasschwab/tiir/pkg/render"
 	"github.com/lukasschwab/tiir/pkg/text"
@@ -45,6 +48,15 @@ var (
 )
 
 func main() {
+	version := flag.Bool("version", false, "Print build information as JSON and exit.")
+	flag.Parse()
+	if *version {
+		if err := buildversion.Write(os.Stdout); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	cfg, err := config.Load(envconfig.OsLookuper())
 	if err != nil {
 		log.Fatalf("error loading config: %v", err)
@@ -55,9 +67,42 @@ func main() {
 		}
 	}()
 
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: newHandler(cfg),
+	}
+
+	// ctx is canceled on SIGINT/SIGTERM; stop() also cancels it, which we
+	// use to unify signal-driven and error-driven shutdown paths.
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	go func() {
+		log.Printf("Server starting on :8080")
+		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Printf("Server error: %v", err)
+			stop()
+		}
+	}()
+
+	<-ctx.Done()
+	log.Printf("Gracefully shutting down: %v", context.Cause(ctx))
+
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("Server forced to shutdown: %v", err)
+	}
+
+	log.Printf("Shutdown")
+}
+
+func newHandler(cfg *config.Config) http.Handler {
 	apiSecret := cfg.GetAPISecret()
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /version", getVersion)
 	mux.HandleFunc("GET /texts/new", func(w http.ResponseWriter, r *http.Request) {
 		showDraft(w, shareDraft(r.URL.Query()), apiSecret != "", "", http.StatusOK)
 	})
@@ -215,35 +260,5 @@ func main() {
 	mux.Handle("/static/", http.FileServer(http.FS(staticFS)))
 
 	// Wrap with middleware.
-	handler := loggingMiddleware(authMiddleware(apiSecret, mux))
-
-	server := &http.Server{
-		Addr:    ":8080",
-		Handler: handler,
-	}
-
-	// ctx is canceled on SIGINT/SIGTERM; stop() also cancels it, which we
-	// use to unify signal-driven and error-driven shutdown paths.
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
-	go func() {
-		log.Printf("Server starting on :8080")
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Printf("Server error: %v", err)
-			stop()
-		}
-	}()
-
-	<-ctx.Done()
-	log.Printf("Gracefully shutting down: %v", context.Cause(ctx))
-
-	shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	if err := server.Shutdown(shutdownCtx); err != nil {
-		log.Printf("Server forced to shutdown: %v", err)
-	}
-
-	log.Printf("Shutdown")
+	return loggingMiddleware(authMiddleware(apiSecret, mux))
 }

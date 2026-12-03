@@ -8,13 +8,15 @@ import (
 	"strings"
 
 	"github.com/alecthomas/kong"
+	"github.com/lukasschwab/tiir/internal/buildversion"
 	"github.com/lukasschwab/tiir/pkg/config"
 	"github.com/sethvargo/go-envconfig"
 )
 
 // CLI describes tir's command line interface.
 type CLI struct {
-	Verbose bool `short:"v" help:"Enable verbose logging."`
+	Verbose bool        `short:"v" help:"Enable verbose logging."`
+	Version versionFlag `help:"Print build information as JSON and exit."`
 
 	Store            *string `short:"s" enum:"file,memory,http,libsql" help:"Store to use (file, memory, http, libsql)."`
 	FileLocation     *string `name:"file-location" help:"File to use when store is file."`
@@ -29,6 +31,22 @@ type CLI struct {
 	Update  UpdateCommand  `cmd:"" aliases:"edit" help:"Update your record of a text you read."`
 	Delete  DeleteCommand  `cmd:"" help:"Delete your record of a text you read."`
 	Migrate MigrateCommand `cmd:"" help:"Batch-create records from an existing tir HTML file."`
+}
+
+type versionFlag bool
+
+// BeforeReset exits before Kong requires a subcommand and before Execute loads config.
+func (versionFlag) BeforeReset(app *kong.Kong, ctx *kong.Context, trace *kong.Path) error {
+	if ctx.FlagValue(trace.Flag) != versionFlag(true) {
+		return nil
+	}
+	if err := buildversion.Write(app.Stdout); err != nil {
+		fmt.Fprintln(app.Stderr, err)
+		app.Exit(1)
+		return nil
+	}
+	app.Exit(0)
+	return nil
 }
 
 type runtime struct {
