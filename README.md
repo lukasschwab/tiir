@@ -25,6 +25,8 @@ To override those defaults, see [Configuration](#configuration).
 
 For CLI documentation, run `tir --help`.
 
+Run `tir --version` to print build metadata as JSON without loading configuration.
+
 ### HTTP server
 
 The tir server is an HTTP interface for a store. You can point a store.HTTP at a running server instance to use its store over HTTP.
@@ -34,6 +36,9 @@ To run a server locally, run:
 ```console
 $ go run ./cmd/server
 ```
+
+Run `go run ./cmd/server --version` for the server's build metadata without starting it.
+The running server also exposes this metadata at `GET /version`, without an API key.
 
 Optionally, see [Fly.io's documentation](https://fly.io/docs/languages-and-frameworks/golang/) for deploying the server with `flyctl launch`. That process should prompt you to create a volume, which will store (and automatically back up) your tir database.
 

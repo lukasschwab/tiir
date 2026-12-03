@@ -1,6 +1,6 @@
 module github.com/lukasschwab/tiir
 
-go 1.26
+go 1.27.4
 
 require (
 	github.com/PuerkitoBio/goquery v1.10.0
