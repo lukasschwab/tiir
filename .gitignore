@@ -1,6 +1,6 @@
 ./*.html
 *.db
 .vscode
-custom-gcl
 /server
 /_artifacts
+/bin/
