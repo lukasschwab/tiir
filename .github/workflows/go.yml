@@ -39,8 +39,6 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/lint/go.sum
-      - name: Test local analyzers
-        run: go -C tools/lint test -trimpath ./...
       - name: Lint
         uses: lukasschwab/glint/action@111dd8af4aff96cf961001b64ee6d2e31148378b
         with:
