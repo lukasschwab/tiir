@@ -28,5 +28,20 @@
         <input id="key" name="key" type="password" autocomplete="current-password" required>{{end}}
         <p><button type="submit">Save</button> · <a href="/texts">Cancel</a></p>
     </form>
+    <script>
+        const save = document.querySelector('button[type="submit"]');
+        save.form.addEventListener('submit', event => {
+            if (save.disabled) {
+                event.preventDefault();
+                return;
+            }
+            save.disabled = true;
+            save.textContent = 'Saving…';
+        });
+        window.addEventListener('pageshow', () => {
+            save.disabled = false;
+            save.textContent = 'Save';
+        });
+    </script>
 </body>
 </html>
