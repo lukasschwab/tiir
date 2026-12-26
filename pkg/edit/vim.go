@@ -23,17 +23,21 @@ func (v vimEditor) Update(initial *text.Text) (final *text.Text, err error) {
 	if err != nil {
 		return nil, fmt.Errorf("error creating temp file: %w", err)
 	}
-	defer os.Remove(f.Name())
+	path := f.Name()
+	defer os.Remove(path)
+	if err := f.Close(); err != nil {
+		return nil, fmt.Errorf("error closing temp file: %w", err)
+	}
 
 	bytes, err := json.MarshalIndent(editable(*initial), "", "\t")
 	if err != nil {
 		return nil, fmt.Errorf("error marshaling stored text: %w", err)
-	} else if err := os.WriteFile(f.Name(), bytes, os.ModeAppend); err != nil {
+	} else if err := os.WriteFile(path, bytes, os.ModeAppend); err != nil {
 		return nil, fmt.Errorf("error initializing temp file: %w", err)
 	}
 
 	// Run vim.
-	cmd := exec.Command("vim", f.Name())
+	cmd := exec.Command("vim", path)
 	cmd.Stdin = os.Stdin
 	cmd.Stderr = os.Stderr
 	cmd.Stdout = os.Stdout
@@ -41,7 +45,7 @@ func (v vimEditor) Update(initial *text.Text) (final *text.Text, err error) {
 		return nil, fmt.Errorf("error running editor: %w", err)
 	}
 
-	bytes, err = os.ReadFile(f.Name())
+	bytes, err = os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("error reading temp file: %w", err)
 	}
