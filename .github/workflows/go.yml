@@ -19,11 +19,15 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - uses: lukasschwab/gocache-stats@12f5cdb5e41d18f49da0427d66f8a6eee5e99357 # v0.2.0
       - name: Build
+        id: build
         run: go build -v ./...
       - name: Test
+        id: test
         run: go test -v ./...
       - name: Vet
+        id: vet
         run: go vet ./...
 
   lint:
@@ -39,7 +43,9 @@ jobs:
           cache-dependency-path: |
             go.sum
             tools/lint/go.sum
+      - uses: lukasschwab/gocache-stats@12f5cdb5e41d18f49da0427d66f8a6eee5e99357 # v0.2.0
       - name: Lint
+        id: lint
         uses: lukasschwab/glint/action@111dd8af4aff96cf961001b64ee6d2e31148378b
         with:
           linter-directory: tools/lint
